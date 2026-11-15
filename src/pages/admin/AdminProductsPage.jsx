@@ -141,19 +141,20 @@ function AdminProductsPage() {
   // Handle delete or deactivate model
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
+    const targetId = deleteTarget.id;
+    const targetName = deleteTarget.name;
     setDeleting(true);
     setError(null);
     try {
-      const res = await adminService.deleteAdminModel(deleteTarget.id);
-      if (res.deleted) {
-        setSuccessMsg(`Đã xóa hoàn toàn mẫu máy "${deleteTarget.name}".`);
-      } else {
-        setSuccessMsg(
-          `Mẫu máy "${deleteTarget.name}" đã được ẩn khỏi danh mục (do đang có máy hoặc đơn thuê liên kết).`,
-        );
-      }
+      // Optimistic update: lọc bỏ ngay sản phẩm trên giao diện để phản hồi tức thì
+      setModels((prev) => prev.filter((m) => m.id !== targetId));
+      setTotal((prev) => Math.max(0, prev - 1));
       setDeleteTarget(null);
-      // Reload current page
+
+      const res = await adminService.deleteAdminModel(targetId);
+      setSuccessMsg(`Đã xóa sản phẩm "${targetName}" thành công.`);
+      
+      // Reload danh sách từ server để đảm bảo dữ liệu chuẩn xác
       const data = await adminService.getAdminModels({
         page,
         pageSize,
@@ -165,6 +166,14 @@ function AdminProductsPage() {
       setError(
         err?.message || "Không thể xóa mẫu máy này. Vui lòng thử lại sau.",
       );
+      // Nếu có lỗi, tải lại danh sách ban đầu
+      adminService
+        .getAdminModels({ page, pageSize, q: debouncedSearch || undefined })
+        .then((data) => {
+          setModels(data.items || []);
+          setTotal(data.total || 0);
+        })
+        .catch(() => {});
     } finally {
       setDeleting(false);
     }
@@ -240,10 +249,6 @@ function AdminProductsPage() {
         <div className="admin-quick-stat-pill">
           <span>Film:</span>
           <strong>{filmCount}</strong>
-        </div>
-        <div className="admin-quick-stat-pill">
-          <span>Đang hoạt động:</span>
-          <strong className="text-success">{activeCount}</strong>
         </div>
       </div>
 
@@ -361,28 +366,15 @@ function AdminProductsPage() {
             ])}
           </select>
 
-          {/* Status Filter */}
-          <select
-            className="admin-select-filter filter-status"
-            value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value)}
-            aria-label="Lọc theo trạng thái"
-          >
-            <option value="ALL">Tất cả trạng thái</option>
-            <option value="ACTIVE">Đang kích hoạt</option>
-            <option value="INACTIVE">Tạm ẩn</option>
-          </select>
-
           <button
             type="button"
             className="button secondary-button compact filter-reset"
-            disabled={selectedKind === "ALL" && selectedCameraType === "ALL" && selectedBrand === "ALL" && selectedCategory === "ALL" && selectedStatus === "ALL" && !searchQuery}
+            disabled={selectedKind === "ALL" && selectedCameraType === "ALL" && selectedBrand === "ALL" && selectedCategory === "ALL" && !searchQuery}
             onClick={() => {
               setSelectedKind("ALL");
               setSelectedCameraType("ALL");
               setSelectedBrand("ALL");
               setSelectedCategory("ALL");
-              setSelectedStatus("ALL");
               setSearchQuery("");
               setPage(1);
             }}
@@ -440,7 +432,6 @@ function AdminProductsPage() {
                   <th scope="col" className="amount-heading">Giá thuê / ngày</th>
                   <th scope="col" className="amount-heading">Tiền cọc</th>
                   <th scope="col">Kho máy</th>
-                  <th scope="col">Trạng thái</th>
                   <th scope="col" className="text-right">
                     Thao tác
                   </th>
@@ -573,15 +564,6 @@ function AdminProductsPage() {
                         </span>
                       </td>
 
-                      {/* Status */}
-                      <td>
-                        <span
-                          className={`admin-status-chip ${model.isActive ? "active" : "inactive"}`}
-                        >
-                          {model.isActive ? "Hoạt động" : "Tạm ẩn"}
-                        </span>
-                      </td>
-
                       {/* Actions */}
                       <td className="text-right">
                         <div className="admin-table-actions">
@@ -647,7 +629,7 @@ function AdminProductsPage() {
         )}
       </section>
 
-      {/* DELETE / DEACTIVATE CONFIRMATION MODAL */}
+      {/* DELETE CONFIRMATION MODAL */}
       {deleteTarget && (
         <div
           className="admin-modal-backdrop"
@@ -660,26 +642,25 @@ function AdminProductsPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="admin-dialog-header">
-              <span className="admin-dialog-badge danger">XÁC NHẬN THAO TÁC</span>
-              <h3>Xóa hoặc ẩn mẫu máy ảnh</h3>
+              <span className="admin-dialog-badge danger">XÁC NHẬN XÓA</span>
+              <h3>Xác nhận xóa sản phẩm</h3>
             </div>
             <div className="admin-dialog-body">
-              <p>
-                Bạn có chắc chắn muốn xóa mẫu máy{" "}
-                <strong>"{deleteTarget.name}"</strong>?
-              </p>
-              <div className="admin-dialog-warning-box">
-                <div>
-                  <strong>Quy tắc bảo toàn dữ liệu Back-end:</strong>
-                  <p>
-                    - Nếu mẫu máy này <strong>đã có thiết bị vật lý trong kho</strong> hoặc{" "}
-                    <strong>đã từng phát sinh đơn thuê</strong>, hệ thống sẽ tự động chuyển trạng thái sang <strong>Tạm ẩn (isActive = false)</strong> nhằm bảo toàn lịch sử giao dịch.
+              {(deleteTarget._count?.units > 0 || deleteTarget._count?.bookingUnits > 0) ? (
+                <div className="admin-dialog-warning-box">
+                  <p style={{ margin: 0, fontWeight: 600, color: "#b3261e" }}>
+                    ⚠️ Sản phẩm <strong>"{deleteTarget.name}"</strong> hiện đang được sử dụng (đang có trong kho hoặc đã phát sinh đơn thuê).
                   </p>
-                  <p>
-                    - Nếu mẫu máy chưa từng phát sinh dữ liệu liên quan, hệ thống sẽ xóa vĩnh viễn.
+                  <p style={{ margin: "0.5rem 0 0", fontSize: "0.9rem" }}>
+                    Bạn có chắc chắn muốn xóa sản phẩm này không?
                   </p>
                 </div>
-              </div>
+              ) : (
+                <p>
+                  Bạn có chắc chắn muốn xóa sản phẩm{" "}
+                  <strong>"{deleteTarget.name}"</strong> không?
+                </p>
+              )}
             </div>
             <div className="admin-dialog-actions">
               <button
@@ -696,7 +677,7 @@ function AdminProductsPage() {
                 onClick={handleDeleteConfirm}
                 disabled={deleting}
               >
-                {deleting ? "Đang xử lý..." : "Xác nhận xóa / ẩn"}
+                {deleting ? "Đang xóa..." : "Xác nhận xóa"}
               </button>
             </div>
           </div>
