@@ -152,7 +152,11 @@ function AdminProductsPage() {
       setDeleteTarget(null);
 
       const res = await adminService.deleteAdminModel(targetId);
-      setSuccessMsg(`Đã xóa sản phẩm "${targetName}" thành công.`);
+      if (res?.deleted) {
+        setSuccessMsg(`Đã xóa vĩnh viễn sản phẩm "${targetName}".`);
+      } else {
+        setSuccessMsg(`Đã ẩn sản phẩm "${targetName}" do có đơn thuê liên quan.`);
+      }
       
       // Reload danh sách từ server để đảm bảo dữ liệu chuẩn xác
       const data = await adminService.getAdminModels({
