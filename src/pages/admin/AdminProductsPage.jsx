@@ -137,13 +137,20 @@ function AdminProductsPage() {
   // Handle delete or deactivate model
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
+    const targetId = deleteTarget.id;
+    const targetName = deleteTarget.name;
     setDeleting(true);
     setError(null);
     try {
-      const res = await adminService.deleteAdminModel(deleteTarget.id);
-      setSuccessMsg(`Đã xóa sản phẩm "${deleteTarget.name}" thành công.`);
+      // Optimistic update: lọc bỏ ngay sản phẩm trên giao diện để phản hồi tức thì
+      setModels((prev) => prev.filter((m) => m.id !== targetId));
+      setTotal((prev) => Math.max(0, prev - 1));
       setDeleteTarget(null);
-      // Reload current page
+
+      const res = await adminService.deleteAdminModel(targetId);
+      setSuccessMsg(`Đã xóa sản phẩm "${targetName}" thành công.`);
+      
+      // Reload danh sách từ server để đảm bảo dữ liệu chuẩn xác
       const data = await adminService.getAdminModels({
         page,
         pageSize,
@@ -155,6 +162,14 @@ function AdminProductsPage() {
       setError(
         err?.message || "Không thể xóa mẫu máy này. Vui lòng thử lại sau.",
       );
+      // Nếu có lỗi, tải lại danh sách ban đầu
+      adminService
+        .getAdminModels({ page, pageSize, q: debouncedSearch || undefined })
+        .then((data) => {
+          setModels(data.items || []);
+          setTotal(data.total || 0);
+        })
+        .catch(() => {});
     } finally {
       setDeleting(false);
     }
