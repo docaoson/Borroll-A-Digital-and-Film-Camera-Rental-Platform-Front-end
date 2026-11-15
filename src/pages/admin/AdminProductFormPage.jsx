@@ -43,6 +43,8 @@ function AdminProductFormPage() {
   const initialType = searchParams.get("type");
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
+  // Ref lock to prevent double-submit races
+  const isSubmittingRef = useRef(false);
 
   // Loading & submit states
   const [loading, setLoading] = useState(isEditMode);
@@ -402,6 +404,9 @@ function AdminProductFormPage() {
       return;
     }
 
+    // Acquire ref lock first to prevent double-submit races
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
     setSubmitting(true);
 
     // Build payload strictly adhering to CreateModelDto / UpdateModelDto
@@ -509,7 +514,7 @@ function AdminProductFormPage() {
           await adminService.updateModelSpecs(id, specsPayload);
         }
 
-        // Upload any newly selected local images
+        // Upload any newly selected local images (errors handled per-file)
         if (selectedFiles.length > 0) {
           setUploadStatus(`Đang tải lên ${selectedFiles.length} ảnh mới...`);
           const sortedUploads = [...selectedFiles].sort((a, b) =>
@@ -543,62 +548,71 @@ function AdminProductFormPage() {
           }
         }
 
-        // Reload fresh server model data to ensure all UI components display updated values
-        const freshModel = await adminService.getAdminModel(id);
-        setName(freshModel.name || "");
-        setSavedSlug(freshModel.slug || "");
-        setFilmFormat(freshModel.filmFormat || "");
-        setCategoryId(freshModel.categoryId || "");
-        setCameraType(
-          freshModel.cameraType === "FILM" ||
-            freshModel.cameraType === "DIGITAL"
-            ? freshModel.cameraType
-            : "",
-        );
-        setSavedCameraType(freshModel.cameraType || "");
-        const refreshedSpecs =
-          freshModel.specs?.specs &&
-          typeof freshModel.specs.specs === "object" &&
-          !Array.isArray(freshModel.specs.specs)
-            ? freshModel.specs.specs
-            : {};
-        const refreshedFilmMetadata = getFilmMetadata(refreshedSpecs);
-        setSavedSpecs(refreshedSpecs);
-        setIsStoredFilmRoll(
-          freshModel.kind === "ACCESSORY" &&
-            Boolean(
-              refreshedFilmMetadata.productType === "FILM_ROLL" ||
-              freshModel.filmFormat ||
-              ["filmType", "iso", "exposuresPerRoll", "processing"].some(
-                (key) => refreshedFilmMetadata[key] !== undefined,
-              ),
-            ),
-        );
-        setFilmType(
-          typeof refreshedFilmMetadata.filmType === "string"
-            ? refreshedFilmMetadata.filmType
-            : "",
-        );
-        setFilmIso(
-          refreshedFilmMetadata.iso !== undefined &&
-            refreshedFilmMetadata.iso !== null
-            ? String(refreshedFilmMetadata.iso)
-            : "",
-        );
-        setFilmExposures(
-          refreshedFilmMetadata.exposuresPerRoll !== undefined &&
-            refreshedFilmMetadata.exposuresPerRoll !== null
-            ? String(refreshedFilmMetadata.exposuresPerRoll)
-            : "",
-        );
-        setFilmProcessing(
-          typeof refreshedFilmMetadata.processing === "string"
-            ? refreshedFilmMetadata.processing
-            : "",
-        );
-        setServerImages(freshModel.images || []);
-        setUploadStatus("");
+        // Set success message BEFORE reload — save already succeeded
         setSuccessMsg("Cập nhật thông tin và hình ảnh sản phẩm thành công.");
+
+        // Reload fresh server data; failure here does NOT indicate a failed save
+        try {
+          const freshModel = await adminService.getAdminModel(id);
+          setName(freshModel.name || "");
+          setSavedSlug(freshModel.slug || "");
+          setFilmFormat(freshModel.filmFormat || "");
+          setCategoryId(freshModel.categoryId || "");
+          setCameraType(
+            freshModel.cameraType === "FILM" ||
+              freshModel.cameraType === "DIGITAL"
+              ? freshModel.cameraType
+              : "",
+          );
+          setSavedCameraType(freshModel.cameraType || "");
+          const refreshedSpecs =
+            freshModel.specs?.specs &&
+            typeof freshModel.specs.specs === "object" &&
+            !Array.isArray(freshModel.specs.specs)
+              ? freshModel.specs.specs
+              : {};
+          const refreshedFilmMetadata = getFilmMetadata(refreshedSpecs);
+          setSavedSpecs(refreshedSpecs);
+          setIsStoredFilmRoll(
+            freshModel.kind === "ACCESSORY" &&
+              Boolean(
+                refreshedFilmMetadata.productType === "FILM_ROLL" ||
+                freshModel.filmFormat ||
+                ["filmType", "iso", "exposuresPerRoll", "processing"].some(
+                  (key) => refreshedFilmMetadata[key] !== undefined,
+                ),
+              ),
+          );
+          setFilmType(
+            typeof refreshedFilmMetadata.filmType === "string"
+              ? refreshedFilmMetadata.filmType
+              : "",
+          );
+          setFilmIso(
+            refreshedFilmMetadata.iso !== undefined &&
+              refreshedFilmMetadata.iso !== null
+              ? String(refreshedFilmMetadata.iso)
+              : "",
+          );
+          setFilmExposures(
+            refreshedFilmMetadata.exposuresPerRoll !== undefined &&
+              refreshedFilmMetadata.exposuresPerRoll !== null
+              ? String(refreshedFilmMetadata.exposuresPerRoll)
+              : "",
+          );
+          setFilmProcessing(
+            typeof refreshedFilmMetadata.processing === "string"
+              ? refreshedFilmMetadata.processing
+              : "",
+          );
+          setServerImages(freshModel.images || []);
+          setUploadStatus("");
+        } catch {
+          // Save succeeded; only reload failed — show a warning, not an error
+          setFormError(
+            "Sản phẩm đã được lưu, nhưng không thể tải lại dữ liệu mới nhất. Vui lòng tải lại trang.",
+          );
+        }
       } else {
         // --- 2. CREATE NEW MODEL ---
         const created = await adminService.createAdminModel(payload);
@@ -705,6 +719,8 @@ function AdminProductFormPage() {
         );
       }
     } finally {
+      // Always release the lock and reset UI state
+      isSubmittingRef.current = false;
       setSubmitting(false);
       setUploadStatus("");
     }

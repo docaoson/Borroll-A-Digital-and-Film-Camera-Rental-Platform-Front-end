@@ -45,6 +45,53 @@ function formatCameraType(type) {
   }
 }
 
+function formatSpecValue(val) {
+  if (val === null || val === undefined) {
+    return null;
+  }
+  if (typeof val === "string" || typeof val === "number" || typeof val === "boolean") {
+    const trimmed = String(val).trim();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+  if (Array.isArray(val)) {
+    const formattedList = val
+      .map((item) => formatSpecValue(item))
+      .filter((item) => item !== null && item !== "");
+    return formattedList.length > 0 ? formattedList.join(", ") : null;
+  }
+  if (typeof val === "object") {
+    if (val.description !== undefined && val.description !== null) {
+      return formatSpecValue(val.description);
+    }
+    if (val.label !== undefined && val.label !== null && Object.keys(val).length === 1) {
+      return formatSpecValue(val.label);
+    }
+    const KEY_LABELS = {
+      productType: "Loại sản phẩm",
+      filmType: "Loại phim",
+      iso: "ISO",
+      exposuresPerRoll: "Số kiểu / cuộn",
+      processing: "Quy trình tráng",
+      metering: "Đo sáng",
+      shutterSpeed: "Tốc độ màn trập",
+      modes: "Chế độ chụp",
+      isoRange: "Dải ISO",
+      sensorSize: "Cỡ cảm biến",
+    };
+    const entries = Object.entries(val)
+      .filter(([k]) => k !== "productType")
+      .map(([k, v]) => {
+        const formatted = formatSpecValue(v);
+        if (!formatted) return null;
+        const label = KEY_LABELS[k] || k;
+        return `${label}: ${formatted}`;
+      })
+      .filter(Boolean);
+    return entries.length > 0 ? entries.join(" · ") : null;
+  }
+  return String(val);
+}
+
 function FavoriteToggle({ modelId, isFavorite, onToggle }) {
   const [pending, setPending] = useState(false);
 
@@ -628,7 +675,11 @@ function CameraDetailPage() {
                     <span className="check-bullet" aria-hidden="true">
                       ✓
                     </span>
-                    <span>{item}</span>
+                    <span>
+                      {typeof item === "object" && item !== null
+                        ? item.label || item.description || formatSpecValue(item)
+                        : String(item)}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -669,7 +720,11 @@ function CameraDetailPage() {
               <p className="detail-brand-line">
                 Thương hiệu: <strong>{camera.brand?.name}</strong>
                 {camera.mount ? ` · Ngàm: ${camera.mount}` : ""}
-                {camera.filmFormat ? ` · Khổ phim: ${camera.filmFormat}` : ""}
+                {camera.filmFormat
+                  ? ` · Khổ phim: ${camera.filmFormat}`
+                  : camera.specs?.sensorSize
+                    ? ` · Cảm biến: ${formatSpecValue(camera.specs.sensorSize)}`
+                    : ""}
               </p>
 
               <div className="detail-price-highlight">
@@ -745,38 +800,49 @@ function CameraDetailPage() {
                     )}
                     {camera.filmFormat && (
                       <tr>
-                        <th scope="row">Định dạng phim / Cảm biến</th>
-                        <td>{camera.filmFormat}</td>
+                        <th scope="row">
+                          {camera.cameraType === "DIGITAL"
+                            ? "Định dạng cảm biến"
+                            : "Định dạng phim / Cảm biến"}
+                        </th>
+                        <td>{formatSpecValue(camera.filmFormat)}</td>
                       </tr>
                     )}
-                    {camera.specs?.exposure && (
+                    {camera.specs?.sensorSize &&
+                      camera.specs.sensorSize !== camera.filmFormat && (
+                        <tr>
+                          <th scope="row">Kích thước cảm biến (Sensor Size)</th>
+                          <td>{formatSpecValue(camera.specs.sensorSize)}</td>
+                        </tr>
+                      )}
+                    {formatSpecValue(camera.specs?.exposure) && (
                       <tr>
                         <th scope="row">Hệ thống phơi sáng & đo sáng</th>
-                        <td>{camera.specs.exposure}</td>
+                        <td>{formatSpecValue(camera.specs.exposure)}</td>
                       </tr>
                     )}
-                    {camera.specs?.controls && (
+                    {formatSpecValue(camera.specs?.controls) && (
                       <tr>
                         <th scope="row">Vận hành & nút điều khiển</th>
-                        <td>{camera.specs.controls}</td>
+                        <td>{formatSpecValue(camera.specs.controls)}</td>
                       </tr>
                     )}
-                    {camera.specs?.power && (
+                    {formatSpecValue(camera.specs?.power) && (
                       <tr>
                         <th scope="row">Nguồn điện / Pin sử dụng</th>
-                        <td>{camera.specs.power}</td>
+                        <td>{formatSpecValue(camera.specs.power)}</td>
                       </tr>
                     )}
-                    {camera.specs?.quirks && (
+                    {formatSpecValue(camera.specs?.quirks) && (
                       <tr>
                         <th scope="row">Đặc tính / Lưu ý vận hành</th>
-                        <td>{camera.specs.quirks}</td>
+                        <td>{formatSpecValue(camera.specs.quirks)}</td>
                       </tr>
                     )}
-                    {camera.specs?.beginnerNotes && (
+                    {formatSpecValue(camera.specs?.beginnerNotes) && (
                       <tr>
                         <th scope="row">Lời khuyên cho người mới</th>
-                        <td>{camera.specs.beginnerNotes}</td>
+                        <td>{formatSpecValue(camera.specs.beginnerNotes)}</td>
                       </tr>
                     )}
                   </tbody>
