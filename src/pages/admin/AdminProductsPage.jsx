@@ -141,13 +141,7 @@ function AdminProductsPage() {
     setError(null);
     try {
       const res = await adminService.deleteAdminModel(deleteTarget.id);
-      if (res.deleted) {
-        setSuccessMsg(`Đã xóa hoàn toàn mẫu máy "${deleteTarget.name}".`);
-      } else {
-        setSuccessMsg(
-          `Mẫu máy "${deleteTarget.name}" đã được ẩn khỏi danh mục (do đang có máy hoặc đơn thuê liên kết).`,
-        );
-      }
+      setSuccessMsg(`Đã xóa sản phẩm "${deleteTarget.name}" thành công.`);
       setDeleteTarget(null);
       // Reload current page
       const data = await adminService.getAdminModels({
@@ -227,10 +221,6 @@ function AdminProductsPage() {
         <div className="admin-quick-stat-pill">
           <span>Film:</span>
           <strong>{filmCount}</strong>
-        </div>
-        <div className="admin-quick-stat-pill">
-          <span>Đang hoạt động:</span>
-          <strong className="text-success">{activeCount}</strong>
         </div>
       </div>
 
@@ -347,34 +337,21 @@ function AdminProductsPage() {
             ))}
           </select>
 
-          {/* Status Filter */}
-          <select
-            className="admin-select-filter"
-            value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value)}
-            aria-label="Lọc theo trạng thái"
-          >
-            <option value="ALL">Tất cả trạng thái</option>
-            <option value="ACTIVE">Đang kích hoạt</option>
-            <option value="INACTIVE">Tạm ẩn</option>
-          </select>
-
           {(selectedKind !== "ALL" ||
             selectedCameraType !== "ALL" ||
             selectedBrand !== "ALL" ||
             selectedCategory !== "ALL" ||
-            selectedStatus !== "ALL" ||
             searchQuery) && (
             <button
               type="button"
-              className="button secondary-button compact"
+              className="button secondary-button compact filter-reset"
               onClick={() => {
                 setSelectedKind("ALL");
                 setSelectedCameraType("ALL");
                 setSelectedBrand("ALL");
                 setSelectedCategory("ALL");
-                setSelectedStatus("ALL");
                 setSearchQuery("");
+                setPage(1);
               }}
             >
               Đặt lại lọc
@@ -431,7 +408,6 @@ function AdminProductsPage() {
                   <th scope="col">Giá thuê / ngày</th>
                   <th scope="col">Tiền cọc</th>
                   <th scope="col">Kho máy</th>
-                  <th scope="col">Trạng thái</th>
                   <th scope="col" className="text-right">
                     Thao tác
                   </th>
@@ -546,15 +522,6 @@ function AdminProductsPage() {
                         </span>
                       </td>
 
-                      {/* Status */}
-                      <td>
-                        <span
-                          className={`admin-status-chip ${model.isActive ? "active" : "inactive"}`}
-                        >
-                          {model.isActive ? "Hoạt động" : "Tạm ẩn"}
-                        </span>
-                      </td>
-
                       {/* Actions */}
                       <td className="text-right">
                         <div className="admin-table-actions">
@@ -620,7 +587,7 @@ function AdminProductsPage() {
         )}
       </section>
 
-      {/* DELETE / DEACTIVATE CONFIRMATION MODAL */}
+      {/* DELETE CONFIRMATION MODAL */}
       {deleteTarget && (
         <div
           className="admin-modal-backdrop"
@@ -633,26 +600,25 @@ function AdminProductsPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="admin-dialog-header">
-              <span className="admin-dialog-badge danger">XÁC NHẬN THAO TÁC</span>
-              <h3>Xóa hoặc ẩn mẫu máy ảnh</h3>
+              <span className="admin-dialog-badge danger">XÁC NHẬN XÓA</span>
+              <h3>Xác nhận xóa sản phẩm</h3>
             </div>
             <div className="admin-dialog-body">
-              <p>
-                Bạn có chắc chắn muốn xóa mẫu máy{" "}
-                <strong>"{deleteTarget.name}"</strong>?
-              </p>
-              <div className="admin-dialog-warning-box">
-                <div>
-                  <strong>Quy tắc bảo toàn dữ liệu Back-end:</strong>
-                  <p>
-                    - Nếu mẫu máy này <strong>đã có thiết bị vật lý trong kho</strong> hoặc{" "}
-                    <strong>đã từng phát sinh đơn thuê</strong>, hệ thống sẽ tự động chuyển trạng thái sang <strong>Tạm ẩn (isActive = false)</strong> nhằm bảo toàn lịch sử giao dịch.
+              {(deleteTarget._count?.units > 0 || deleteTarget._count?.bookingUnits > 0) ? (
+                <div className="admin-dialog-warning-box">
+                  <p style={{ margin: 0, fontWeight: 600, color: "#b3261e" }}>
+                    ⚠️ Sản phẩm <strong>"{deleteTarget.name}"</strong> hiện đang được sử dụng (đang có trong kho hoặc đã phát sinh đơn thuê).
                   </p>
-                  <p>
-                    - Nếu mẫu máy chưa từng phát sinh dữ liệu liên quan, hệ thống sẽ xóa vĩnh viễn.
+                  <p style={{ margin: "0.5rem 0 0", fontSize: "0.9rem" }}>
+                    Bạn có chắc chắn muốn xóa sản phẩm này không?
                   </p>
                 </div>
-              </div>
+              ) : (
+                <p>
+                  Bạn có chắc chắn muốn xóa sản phẩm{" "}
+                  <strong>"{deleteTarget.name}"</strong> không?
+                </p>
+              )}
             </div>
             <div className="admin-dialog-actions">
               <button
@@ -669,7 +635,7 @@ function AdminProductsPage() {
                 onClick={handleDeleteConfirm}
                 disabled={deleting}
               >
-                {deleting ? "Đang xử lý..." : "Xác nhận xóa / ẩn"}
+                {deleting ? "Đang xóa..." : "Xác nhận xóa"}
               </button>
             </div>
           </div>
