@@ -671,14 +671,9 @@ function CameraListPage() {
                               {camera.category?.name || "Máy ảnh"}
                             </span>
                           </div>
-                        </div>
 
-                        {/* CARD BODY */}
-                        <div className="camera-body">
-                          <div className="camera-card-header">
-                            <span className="camera-category">
-                              {badgeCategoryName}
-                            </span>
+                          {/* Floating Favorite Button on Image Corner */}
+                          <div className="card-favorite-wrapper" onClick={(e) => e.stopPropagation()}>
                             <FavoriteToggle
                               modelId={camera.id}
                               isFavorite={Boolean(camera.isFavorite)}
@@ -686,24 +681,45 @@ function CameraListPage() {
                             />
                           </div>
 
-                          <h3 className="camera-card-title">{camera.name}</h3>
+                          {/* Category Badge overlay on bottom-left of image */}
+                          <div className="camera-card-overlay-badge">
+                            {badgeCategoryName}
+                          </div>
+                        </div>
 
+                        {/* CARD BODY */}
+                        <div className="camera-body">
+                          <h3 className="camera-card-title" title={camera.name}>
+                            {camera.name}
+                          </h3>
+
+                          {/* Neat Specs Chips (Shopee-like tags) */}
                           <div className="camera-meta-tags">
-                            {subMetaItems.map((metaText, idx) => (
-                              <span key={idx} className="camera-meta-tag-item">
-                                {idx > 0 && <span className="meta-separator">·</span>}
-                                <span className={idx === 0 ? "camera-brand-tag" : "camera-type-tag"}>
-                                  {metaText}
-                                </span>
+                            {camera.brand?.name && (
+                              <span className="camera-meta-chip brand-chip">
+                                {camera.brand.name}
                               </span>
-                            ))}
+                            )}
+                            {camera.filmFormat && (
+                              <span className="camera-meta-chip format-chip" title={camera.filmFormat}>
+                                {camera.filmFormat.length > 25
+                                  ? `${camera.filmFormat.slice(0, 22)}...`
+                                  : camera.filmFormat}
+                              </span>
+                            )}
+                            {camera.mount && (
+                              <span className="camera-meta-chip mount-chip" title={camera.mount}>
+                                Ngàm {camera.mount.length > 20
+                                  ? `${camera.mount.slice(0, 18)}...`
+                                  : camera.mount}
+                              </span>
+                            )}
                           </div>
 
                           <div className="camera-availability-row">
                             {hasBranches ? (
                               <span className="status-badge success">
-                                ● Sẵn sàng thuê (
-                                {camera.availableAtBranches.length} chi nhánh)
+                                ● Sẵn sàng thuê ({camera.availableAtBranches.length} kho)
                               </span>
                             ) : (
                               <span className="status-badge neutral">
