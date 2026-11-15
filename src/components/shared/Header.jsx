@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import borrolllogo from "../../assets/borroll-logo.jpg";
 import MainNav from "./MainNav";
 import AccountMenu from "./AccountMenu";
 
@@ -43,7 +44,9 @@ function Header({ variant = "public" }) {
             aria-label="BORROLL Trang chủ"
             onClick={closeMobileMenu}
           >
-            <span className="brand-mark">B</span>
+            <span className="brand-mark">
+              <img src={borrolllogo} alt="BORROLL" className="brand-mark-image" />
+            </span>
             <span>
               <strong>BORROLL</strong>
               <small>Camera Rental</small>

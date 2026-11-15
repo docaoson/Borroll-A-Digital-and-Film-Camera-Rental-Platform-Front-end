@@ -5,10 +5,12 @@ import PublicLayout from "../layouts/PublicLayout";
 import ProtectedRoute from "../components/shared/ProtectedRoute";
 
 import HomePage from "../pages/public/HomePage";
-import CameraListPage from "../pages/public/CameraListPage";
-import CameraDetailPage from "../pages/public/CameraDetailPage";
 import NotFoundPage from "../pages/error/NotFoundPage";
 
+const CameraListPage = lazy(() => import("../pages/public/CameraListPage"));
+const CameraDetailPage = lazy(
+  () => import("../pages/public/CameraDetailPage"),
+);
 const RenterLayout = lazy(() => import("../layouts/RenterLayout"));
 const AdminLayout = lazy(() => import("../layouts/AdminLayout"));
 

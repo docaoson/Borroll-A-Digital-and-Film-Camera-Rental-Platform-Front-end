@@ -63,16 +63,23 @@ function AdminProductsPage() {
     };
   }, []);
 
+  // Build server query params including filters
+  const buildFilterParams = () => {
+    const params = { page, pageSize };
+    if (debouncedSearch) params.q = debouncedSearch;
+    if (selectedKind !== "ALL") params.kind = selectedKind;
+    if (selectedCameraType !== "ALL") params.cameraType = selectedCameraType;
+    if (selectedBrand !== "ALL") params.brandId = selectedBrand;
+    if (selectedCategory !== "ALL") params.categoryId = selectedCategory;
+    if (selectedStatus === "ACTIVE") params.isActive = "true";
+    if (selectedStatus === "INACTIVE") params.isActive = "false";
+    return params;
+  };
+
   // Load models from API
   useEffect(() => {
     let active = true;
-    const params = {
-      page,
-      pageSize,
-    };
-    if (debouncedSearch) {
-      params.q = debouncedSearch;
-    }
+    const params = buildFilterParams();
 
     adminService
       .getAdminModels(params)
@@ -97,7 +104,16 @@ function AdminProductsPage() {
     return () => {
       active = false;
     };
-  }, [page, pageSize, debouncedSearch]);
+  }, [
+    page,
+    pageSize,
+    debouncedSearch,
+    selectedKind,
+    selectedCameraType,
+    selectedBrand,
+    selectedCategory,
+    selectedStatus,
+  ]);
 
   // Client-side filtering for kind, cameraType, brand, category, status
   const filteredModels = useMemo(() => {
@@ -159,11 +175,7 @@ function AdminProductsPage() {
       }
       
       // Reload danh sách từ server để đảm bảo dữ liệu chuẩn xác
-      const data = await adminService.getAdminModels({
-        page,
-        pageSize,
-        q: debouncedSearch || undefined,
-      });
+      const data = await adminService.getAdminModels(buildFilterParams());
       setModels(data.items || []);
       setTotal(data.total || 0);
     } catch (err) {
@@ -172,7 +184,7 @@ function AdminProductsPage() {
       );
       // Nếu có lỗi, tải lại danh sách ban đầu
       adminService
-        .getAdminModels({ page, pageSize, q: debouncedSearch || undefined })
+        .getAdminModels(buildFilterParams())
         .then((data) => {
           setModels(data.items || []);
           setTotal(data.total || 0);

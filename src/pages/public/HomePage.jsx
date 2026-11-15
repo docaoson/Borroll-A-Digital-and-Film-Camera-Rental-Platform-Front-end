@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import heroBackground from "../../assets/background-picture for homepage.jpg";
+import CameraCard from "../../components/shared/CameraCard";
 import { catalogService } from "../../services/catalogService";
 
 const fallbackCategories = [
@@ -57,58 +58,6 @@ function flattenCategories(tree = []) {
     }
   }
   return result;
-}
-
-function ProductCard({ camera, onSelect }) {
-  return (
-    <article
-      className="camera-card clickable-card"
-      onMouseEnter={() => catalogService.prefetchModelBySlug(camera.slug)}
-      onFocus={() => catalogService.prefetchModelBySlug(camera.slug)}
-      onClick={() => onSelect(camera.slug)}
-    >
-      <div className="camera-card-media">
-        {camera.thumbnailUrl ? (
-          <img
-            src={camera.thumbnailUrl}
-            alt={camera.name}
-            className="camera-card-image"
-            loading="lazy"
-            decoding="async"
-            onError={(e) => {
-              e.currentTarget.style.display = "none";
-              const fallback = e.currentTarget.parentElement?.querySelector(
-                ".camera-image-fallback",
-              );
-              if (fallback) fallback.classList.remove("hidden");
-            }}
-          />
-        ) : null}
-        <div
-          className={`camera-image-fallback ${camera.thumbnailUrl ? "hidden" : ""}`}
-        >
-          <span className="fallback-category">
-            {camera.category?.name || "Máy ảnh"}
-          </span>
-        </div>
-      </div>
-      <div className="camera-body">
-        <span className="camera-category">
-          {camera.category?.name ||
-            (camera.cameraType === "FILM" ? "Máy ảnh Film" : "Digital")}
-        </span>
-        <h3>{camera.name}</h3>
-        <p className="camera-meta">{camera.brand?.name}</p>
-        <div className="camera-footer">
-          <strong>
-            {camera.pricePerDay
-              ? `${camera.pricePerDay.toLocaleString("vi-VN")} đ/ngày`
-              : "Liên hệ"}
-          </strong>
-        </div>
-      </div>
-    </article>
-  );
 }
 
 function HomePage() {
@@ -260,10 +209,11 @@ function HomePage() {
             </div>
           ) : (
             <div className="featured-grid">
-              {featuredModels.map((camera) => (
-                <ProductCard
+              {featuredModels.map((camera, idx) => (
+                <CameraCard
                   key={camera.id}
                   camera={camera}
+                  index={idx}
                   onSelect={handleOpenCamera}
                 />
               ))}
@@ -360,10 +310,11 @@ function HomePage() {
             </div>
           ) : (
             <div className="featured-grid">
-              {recommendedModels.map((camera) => (
-                <ProductCard
+              {recommendedModels.map((camera, idx) => (
+                <CameraCard
                   key={camera.id}
                   camera={camera}
+                  index={idx + 4}
                   onSelect={handleOpenCamera}
                 />
               ))}

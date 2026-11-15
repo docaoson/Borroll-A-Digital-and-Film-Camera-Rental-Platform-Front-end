@@ -1,66 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import CameraCard, {
+  CameraCardSkeleton,
+  formatCameraType,
+} from "../../components/shared/CameraCard";
 import { catalogService } from "../../services/catalogService";
 
 const sanitizeNumericInput = (value) => value.replace(/[^0-9]/g, "");
 
 const PAGE_SIZE = 9;
-
-function formatCameraType(type) {
-  switch (type) {
-    case "FILM":
-      return "Máy ảnh Film";
-    case "DIGITAL":
-      return "Máy ảnh Digital";
-    case "INSTANT":
-      return "Máy chụp lấy liền";
-    default:
-      return type || "Thiết bị";
-  }
-}
-
-function FavoriteToggle({ modelId, isFavorite, onToggle }) {
-  const [pending, setPending] = useState(false);
-
-  const handleClick = async (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    if (pending || !modelId) return;
-    setPending(true);
-    try {
-      await onToggle(modelId, !isFavorite);
-    } finally {
-      setPending(false);
-    }
-  };
-
-  return (
-    <button
-      type="button"
-      className={`favorite-toggle ${isFavorite ? "active" : ""}`}
-      onClick={handleClick}
-      aria-label={isFavorite ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
-      disabled={pending}
-      title={isFavorite ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
-    >
-      {pending ? "…" : isFavorite ? "♥" : "♡"}
-    </button>
-  );
-}
-
-function CameraCardSkeleton() {
-  return (
-    <div className="camera-card camera-card-skeleton" aria-hidden="true">
-      <div className="skeleton-image" />
-      <div className="camera-body">
-        <div className="skeleton-line skeleton-meta" />
-        <div className="skeleton-line skeleton-title" />
-        <div className="skeleton-line skeleton-desc" />
-        <div className="skeleton-line skeleton-footer" />
-      </div>
-    </div>
-  );
-}
 
 function CameraListPage() {
   const navigate = useNavigate();
@@ -609,12 +557,6 @@ function CameraListPage() {
                   aria-label="Danh sách thiết bị máy ảnh"
                 >
                   {modelsResult.items.map((camera, index) => {
-                    const hasBranches =
-                      Array.isArray(camera.availableAtBranches) &&
-                      camera.availableAtBranches.length > 0;
-
-                    // Nếu người dùng đang lọc theo danh mục cụ thể, hiển thị danh mục đang lọc
-                    // ngược lại hiển thị danh mục của máy, nếu không có hiển thị formatCameraType hoặc "Máy ảnh"
                     const badgeCategoryName =
                       selectedCategoryNames.length === 1
                         ? selectedCategoryNames[0]
@@ -622,128 +564,15 @@ function CameraListPage() {
                           formatCameraType(camera.cameraType) ||
                           "Máy ảnh";
 
-                    // Dòng metadata phụ: chỉ hiển thị hãng, khổ phim hoặc ngàm lens;
-                    // Không hiển thị lặp lại cameraType để loại bỏ hoàn toàn mâu thuẫn giữa Category và Phân loại
-                    const subMetaItems = [
-                      camera.brand?.name,
-                      camera.filmFormat,
-                      camera.mount ? `Ngàm ${camera.mount}` : null,
-                    ].filter(Boolean);
-
                     return (
-                      <article
+                      <CameraCard
                         key={camera.id}
-                        className="camera-card collection-card clickable-card"
-                        onMouseEnter={() =>
-                          catalogService.prefetchModelBySlug(camera.slug)
-                        }
-                        onFocus={() =>
-                          catalogService.prefetchModelBySlug(camera.slug)
-                        }
-                        onClick={() => navigate(`/cameras/${camera.slug}`)}
-                      >
-                        {/* THUMBNAIL */}
-                        <div className="camera-card-media">
-                          {camera.thumbnailUrl ? (
-                            <img
-                              src={camera.thumbnailUrl}
-                              alt={camera.name}
-                              className="camera-card-image"
-                              loading={index < 4 ? "eager" : "lazy"}
-                              fetchPriority={index < 4 ? "high" : "low"}
-                              decoding="async"
-                              onError={(e) => {
-                                e.currentTarget.style.display = "none";
-                                const fallback =
-                                  e.currentTarget.parentElement?.querySelector(
-                                    ".camera-image-fallback",
-                                  );
-                                if (fallback) fallback.classList.remove("hidden");
-                              }}
-                            />
-                          ) : null}
-                          <div
-                            className={`camera-image-fallback ${
-                              camera.thumbnailUrl ? "hidden" : ""
-                            }`}
-                          >
-                            <span className="fallback-category">
-                              {camera.category?.name || "Máy ảnh"}
-                            </span>
-                          </div>
-
-                          {/* Floating Favorite Button on Image Corner */}
-                          <div className="card-favorite-wrapper" onClick={(e) => e.stopPropagation()}>
-                            <FavoriteToggle
-                              modelId={camera.id}
-                              isFavorite={Boolean(camera.isFavorite)}
-                              onToggle={handleToggleFavorite}
-                            />
-                          </div>
-
-                          {/* Category Badge overlay on bottom-left of image */}
-                          <div className="camera-card-overlay-badge">
-                            {badgeCategoryName}
-                          </div>
-                        </div>
-
-                        {/* CARD BODY */}
-                        <div className="camera-body">
-                          <h3 className="camera-card-title" title={camera.name}>
-                            {camera.name}
-                          </h3>
-
-                          {/* Neat Specs Chips (Shopee-like tags) */}
-                          <div className="camera-meta-tags">
-                            {camera.brand?.name && (
-                              <span className="camera-meta-chip brand-chip">
-                                {camera.brand.name}
-                              </span>
-                            )}
-                            {camera.filmFormat && (
-                              <span className="camera-meta-chip format-chip" title={camera.filmFormat}>
-                                {camera.filmFormat.length > 25
-                                  ? `${camera.filmFormat.slice(0, 22)}...`
-                                  : camera.filmFormat}
-                              </span>
-                            )}
-                            {camera.mount && (
-                              <span className="camera-meta-chip mount-chip" title={camera.mount}>
-                                Ngàm {camera.mount.length > 20
-                                  ? `${camera.mount.slice(0, 18)}...`
-                                  : camera.mount}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="camera-availability-row">
-                            {hasBranches ? (
-                              <span className="status-badge success">
-                                ● Sẵn sàng thuê ({camera.availableAtBranches.length} kho)
-                              </span>
-                            ) : (
-                              <span className="status-badge neutral">
-                                ○ Đang cập nhật kho
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="camera-footer">
-                            <div className="camera-price-block">
-                              <span className="price-label">Giá thuê theo ngày</span>
-                              <strong className="camera-price">
-                                {camera.pricePerDay.toLocaleString("vi-VN")} ₫
-                                <small>/ngày</small>
-                              </strong>
-                              {camera.deposit ? (
-                                <span className="camera-deposit-hint">
-                                  Cọc: {camera.deposit.toLocaleString("vi-VN")} ₫
-                                </span>
-                              ) : null}
-                            </div>
-                          </div>
-                        </div>
-                      </article>
+                        camera={camera}
+                        index={index}
+                        badgeCategoryName={badgeCategoryName}
+                        onSelect={(slug) => navigate(`/cameras/${slug}`)}
+                        onToggleFavorite={handleToggleFavorite}
+                      />
                     );
                   })}
                 </section>
