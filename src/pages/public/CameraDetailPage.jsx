@@ -896,29 +896,40 @@ function CameraDetailPage() {
                   setAddedSuccess(false);
                 }}
               >
-                {branches.map((b) => (
-                  <option key={b.slug} value={b.slug}>
-                    Chi nhánh {b.name} ({b.address})
-                  </option>
-                ))}
+                {branches.map((b) => {
+                  const branchLabel = /^chi\s+nhánh/i.test(String(b.name || "").trim())
+                    ? b.name
+                    : `Chi nhánh ${b.name}`;
+                  return (
+                    <option key={b.slug} value={b.slug}>
+                      {branchLabel} ({b.address})
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
-            <DateInput
-              id="pickup-date-input"
-              label="Ngày nhận máy"
-              value={pickupDate}
-              onChange={handlePickupChange}
-              minDate={todayString}
-            />
+            <div className="form-field">
+              <label htmlFor="pickup-date-input">Ngày nhận</label>
+              <DateInput
+                id="pickup-date-input"
+                label="Ngày nhận"
+                value={pickupDate}
+                onChange={handlePickupChange}
+                minDate={todayString}
+              />
+            </div>
 
-            <DateInput
-              id="return-date-input"
-              label="Ngày trả máy"
-              value={returnDate}
-              onChange={handleReturnChange}
-              minDate={pickupDate || todayString}
-            />
+            <div className="form-field">
+              <label htmlFor="return-date-input">Ngày trả</label>
+              <DateInput
+                id="return-date-input"
+                label="Ngày trả"
+                value={returnDate}
+                onChange={handleReturnChange}
+                minDate={pickupDate || todayString}
+              />
+            </div>
           </div>
 
           {/* INTERACTIVE MONTHLY AVAILABILITY CALENDAR */}
@@ -938,7 +949,7 @@ function CameraDetailPage() {
                   aria-label="Tháng trước"
                   title="Tháng trước"
                 >
-                  ◀
+                  ‹
                 </button>
                 <h3 className="cal-month-title">{monthTitle}</h3>
                 <button
@@ -948,7 +959,7 @@ function CameraDetailPage() {
                   aria-label="Tháng sau"
                   title="Tháng sau"
                 >
-                  ▶
+                  ›
                 </button>
               </div>
 
@@ -1079,12 +1090,18 @@ function CameraDetailPage() {
             <div className="price-row">
               <span>Đơn giá niêm yết:</span>
               <strong>
-                {camera.pricePerDay.toLocaleString("vi-VN")} ₫ / ngày
+                {camera.pricePerDay !== undefined && camera.pricePerDay !== null
+                  ? `${camera.pricePerDay.toLocaleString("vi-VN")} ₫ / ngày`
+                  : "—"}
               </strong>
             </div>
             <div className="price-row">
               <span>Phí đặt cọc thiết bị:</span>
-              <strong>{camera.deposit.toLocaleString("vi-VN")} ₫</strong>
+              <strong>
+                {camera.deposit !== undefined && camera.deposit !== null
+                  ? `${camera.deposit.toLocaleString("vi-VN")} ₫`
+                  : "—"}
+              </strong>
             </div>
           </div>
 
@@ -1111,17 +1128,23 @@ function CameraDetailPage() {
             <div className="quote-summary" aria-label="Báo giá thuê ước tính">
               <div className="price-row">
                 <span>Thời gian thuê thực tế:</span>
-                <strong>{quote.days} ngày</strong>
+                <strong>{quote.days ? `${quote.days} ngày` : "—"}</strong>
               </div>
               <div className="price-row">
                 <span>Tổng tiền thuê dự kiến:</span>
                 <strong className="text-terra">
-                  {quote.rentalAmount.toLocaleString("vi-VN")} ₫
+                  {quote.rentalAmount !== undefined && quote.rentalAmount !== null
+                    ? `${quote.rentalAmount.toLocaleString("vi-VN")} ₫`
+                    : "—"}
                 </strong>
               </div>
               <div className="price-row">
                 <span>Tổng tiền cọc yêu cầu:</span>
-                <strong>{quote.depositAmount.toLocaleString("vi-VN")} ₫</strong>
+                <strong>
+                  {quote.depositAmount !== undefined && quote.depositAmount !== null
+                    ? `${quote.depositAmount.toLocaleString("vi-VN")} ₫`
+                    : "—"}
+                </strong>
               </div>
             </div>
           )}
@@ -1137,9 +1160,15 @@ function CameraDetailPage() {
                   Đã thêm &quot;{camera.name}&quot; vào giỏ thuê thành công!
                 </h4>
                 <p>
-                  Thời gian: {pickupDate} đến {returnDate} tại Chi nhánh{" "}
-                  {branches.find((b) => b.slug === branchSlug)?.name ||
-                    branchSlug}
+                  Thời gian: {pickupDate} đến {returnDate} tại{" "}
+                  {(() => {
+                    const rawName =
+                      branches.find((b) => b.slug === branchSlug)?.name ||
+                      branchSlug;
+                    return /^chi\s+nhánh/i.test(String(rawName || "").trim())
+                      ? rawName
+                      : `Chi nhánh ${rawName}`;
+                  })()}
                   .
                 </p>
                 <div className="success-actions">
@@ -1162,6 +1191,11 @@ function CameraDetailPage() {
 
           {/* ACTION BUTTON */}
           <div className="booking-cta-bar">
+            {!canRequestQuote && (
+              <p className="booking-disabled-hint" role="status">
+                💡 Vui lòng chọn chi nhánh, ngày nhận và ngày trả hợp lệ để tiếp tục đặt thuê.
+              </p>
+            )}
             <button
               type="button"
               className="button primary-button full-width large-cta"

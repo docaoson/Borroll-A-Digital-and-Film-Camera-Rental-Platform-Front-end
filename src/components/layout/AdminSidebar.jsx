@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 
 function NavIcon({ type }) {
@@ -191,11 +191,21 @@ function getNavSections(isAdmin) {
 }
 
 function AdminSidebar({ isOpen, onClose }) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const rawRoles = user?.roles || (user?.role ? [user.role] : []);
   const isAdmin = rawRoles.includes("ADMIN");
   const navSections = getNavSections(isAdmin);
+
+  const handleLogout = async () => {
+    if (onClose) onClose();
+    try {
+      await logout();
+    } finally {
+      navigate("/");
+    }
+  };
 
   return (
     <aside
@@ -247,6 +257,32 @@ function AdminSidebar({ isOpen, onClose }) {
           </div>
         ))}
       </nav>
+
+      <div className="admin-sidebar-footer">
+        <button
+          type="button"
+          className="admin-sidebar-logout-btn"
+          onClick={handleLogout}
+          title="Đăng xuất khỏi hệ thống quản trị"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+          <span>Đăng xuất</span>
+        </button>
+      </div>
     </aside>
   );
 }

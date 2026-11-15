@@ -526,7 +526,7 @@ function AdminOrdersPage() {
           <input
             type="text"
             className="admin-search-input"
-            placeholder="Tìm theo mã đơn, khách hàng, số điện thoại..."
+            placeholder="Tìm mã đơn, khách, SĐT..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -979,7 +979,7 @@ function AdminOrdersPage() {
                 <textarea
                   id="reject-reason"
                   rows={3}
-                  placeholder="Ví dụ: Thiết bị cần bảo dưỡng đột xuất, không thể liên hệ xác nhận thông tin khách..."
+                  placeholder="Ví dụ: Thiết bị cần bảo dưỡng..."
                   value={actionReason}
                   onChange={(e) => setActionReason(e.target.value)}
                   required
@@ -1047,7 +1047,7 @@ function AdminOrdersPage() {
                 <textarea
                   id="cancel-reason"
                   rows={3}
-                  placeholder="Ví dụ: Khách gọi điện báo bận không thuê nữa, sự cố phát sinh..."
+                  placeholder="Ví dụ: Khách báo hủy..."
                   value={actionReason}
                   onChange={(e) => setActionReason(e.target.value)}
                   required

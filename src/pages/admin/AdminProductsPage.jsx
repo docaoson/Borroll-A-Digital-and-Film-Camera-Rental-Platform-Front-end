@@ -307,7 +307,7 @@ function AdminProductsPage() {
           <input
             type="text"
             className="admin-search-input"
-            placeholder="Tìm theo tên sản phẩm hoặc slug..."
+            placeholder="Tìm tên sản phẩm, slug..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />

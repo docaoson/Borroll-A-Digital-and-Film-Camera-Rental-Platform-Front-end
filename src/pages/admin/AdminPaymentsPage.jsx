@@ -173,27 +173,73 @@ export default function AdminPaymentsPage() {
               />
             </label>
           </div>
-          <label className="payment-qr-upload">
-            Ảnh QR cố định (JPG/PNG, tối đa 5 MB)
-            <input
-              type="file"
-              accept="image/jpeg,image/png"
-          onChange={(e) => {
-            const selected = e.target.files?.[0] || null;
-            if (selected && (!/^image\/(jpeg|png)$/.test(selected.type) || selected.size > 5 * 1024 * 1024)) {
-              setQrFile(null);
-              setError("Ảnh QR chỉ nhận JPG hoặc PNG tối đa 5 MB.");
-              e.target.value = "";
-              return;
-            }
-            setError("");
-            setQrFile(selected);
-          }}
-            />
-            {settings.qrImageUrl && (
-              <img src={settings.qrImageUrl} alt="QR hiện tại" />
+          <div className="payment-qr-section">
+            <span className="payment-qr-title">Ảnh QR cố định (JPG/PNG, tối đa 5 MB)</span>
+            <div className="payment-qr-picker">
+              <input
+                id="payment-qr-file-input"
+                type="file"
+                accept="image/jpeg,image/png"
+                className="visually-hidden-file"
+                onChange={(e) => {
+                  const selected = e.target.files?.[0] || null;
+                  if (
+                    selected &&
+                    (!/^image\/(jpeg|png)$/.test(selected.type) ||
+                      selected.size > 5 * 1024 * 1024)
+                  ) {
+                    setQrFile(null);
+                    setError("Ảnh QR chỉ nhận JPG hoặc PNG tối đa 5 MB.");
+                    e.target.value = "";
+                    return;
+                  }
+                  setError("");
+                  setQrFile(selected);
+                }}
+              />
+              <label
+                htmlFor="payment-qr-file-input"
+                className="button secondary-button payment-choose-qr-btn"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                Chọn ảnh QR
+              </label>
+              <span className="payment-qr-filename">
+                {qrFile
+                  ? qrFile.name
+                  : settings.qrImageUrl
+                    ? "Đã có ảnh QR trên hệ thống"
+                    : "Chưa chọn tệp"}
+              </span>
+            </div>
+            {(qrFile || settings.qrImageUrl) && (
+              <div className="payment-qr-preview-box">
+                <img
+                  src={
+                    qrFile
+                      ? URL.createObjectURL(qrFile)
+                      : settings.qrImageUrl
+                  }
+                  alt="Ảnh mã QR thanh toán"
+                  className="payment-qr-preview-img"
+                />
+              </div>
             )}
-          </label>
+          </div>
           <label className="payment-enabled">
             <input
               type="checkbox"
@@ -202,7 +248,7 @@ export default function AdminPaymentsPage() {
                 setSettings({ ...settings, enabled: e.target.checked })
               }
             />{" "}
-            Hiển thị phương thức thanh toán cho renter
+            Hiển thị phương thức thanh toán cho người thuê
           </label>
           <button className="button primary-button" disabled={busy}>
             {busy ? "Đang lưu..." : "Lưu thông tin thanh toán"}

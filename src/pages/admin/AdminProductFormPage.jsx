@@ -928,7 +928,7 @@ function AdminProductFormPage() {
               <input
                 id="model-name"
                 type="text"
-                placeholder="Ví dụ: Fujifilm X-T5, Canon EOS R6 Mark II, Leica M6..."
+                placeholder="Ví dụ: Fujifilm X-T5, Canon R6..."
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -945,12 +945,12 @@ function AdminProductFormPage() {
                 type="text"
                 value={
                   isFilmRollForm
-                    ? "Cuộn film (ACCESSORY)"
+                    ? "Cuộn film"
                     : kind === "CAMERA"
-                      ? "Máy ảnh (CAMERA)"
+                      ? "Máy ảnh"
                       : kind === "LENS"
-                        ? "Ống kính (LENS)"
-                        : "Phụ kiện (ACCESSORY)"
+                        ? "Ống kính"
+                        : "Phụ kiện"
                 }
                 disabled
                 readOnly
@@ -1058,7 +1058,7 @@ function AdminProductFormPage() {
                 <input
                   id="model-mount"
                   type="text"
-                  placeholder="Ví dụ: Sony E, Canon RF, Fujifilm X, Leica M, Nikon F..."
+                  placeholder="Ví dụ: Sony E, Canon RF, Leica M..."
                   value={mount}
                   onChange={(e) => setMount(e.target.value)}
                 />
@@ -1194,7 +1194,7 @@ function AdminProductFormPage() {
                 <input
                   id="model-filmformat"
                   type="text"
-                  placeholder="Ví dụ: 35mm (135), 120 (Medium Format)..."
+                  placeholder="Ví dụ: 35mm, 120..."
                   value={filmFormat}
                   onChange={(e) => setFilmFormat(e.target.value)}
                 />
@@ -1220,7 +1220,7 @@ function AdminProductFormPage() {
                 <input
                   id="model-sensor-size"
                   type="text"
-                  placeholder="Ví dụ: Full Frame, APS-C, Micro Four Thirds"
+                  placeholder="Ví dụ: Full Frame, APS-C..."
                   value={sensorSize}
                   onChange={(e) => setSensorSize(e.target.value)}
                 />
@@ -1417,7 +1417,7 @@ function AdminProductFormPage() {
                 <input
                   id="specs-exposure"
                   type="text"
-                  placeholder="Ví dụ: 40.2MP X-Trans CMOS 5 HR, Tốc độ 1/180000s..."
+                  placeholder="Ví dụ: 40.2MP, 1/180000s..."
                   value={specsExposure}
                   onChange={(e) => setSpecsExposure(e.target.value)}
                 />
@@ -1430,7 +1430,7 @@ function AdminProductFormPage() {
                 <input
                   id="specs-controls"
                   type="text"
-                  placeholder="Ví dụ: Vòng xoay ISO cơ học, Joystick 8 hướng..."
+                  placeholder="Ví dụ: Vòng xoay ISO, Joystick..."
                   value={specsControls}
                   onChange={(e) => setSpecsControls(e.target.value)}
                 />
@@ -1441,7 +1441,7 @@ function AdminProductFormPage() {
                 <input
                   id="specs-power"
                   type="text"
-                  placeholder="Ví dụ: Pin NP-W235 (khoảng 580 shot), hỗ trợ sạc USB-C..."
+                  placeholder="Ví dụ: Pin NP-W235, sạc USB-C..."
                   value={specsPower}
                   onChange={(e) => setSpecsPower(e.target.value)}
                 />
@@ -1452,7 +1452,7 @@ function AdminProductFormPage() {
                 <input
                   id="specs-quirks"
                   type="text"
-                  placeholder="Ví dụ: Cần gạt lên cò nhẹ tay, không để máy ở môi trường ẩm..."
+                  placeholder="Ví dụ: Gạt lên cò nhẹ tay..."
                   value={specsQuirks}
                   onChange={(e) => setSpecsQuirks(e.target.value)}
                 />
@@ -1465,7 +1465,7 @@ function AdminProductFormPage() {
                 <input
                   id="specs-beginner"
                   type="text"
-                  placeholder="Ví dụ: Phù hợp chụp du lịch, ảnh đường phố; có giả lập màu phim sẵn..."
+                  placeholder="Ví dụ: Chụp du lịch, đường phố..."
                   value={specsBeginnerNotes}
                   onChange={(e) => setSpecsBeginnerNotes(e.target.value)}
                 />
