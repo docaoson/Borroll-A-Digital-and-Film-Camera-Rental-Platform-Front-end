@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import {
   Link,
   useNavigate,
@@ -336,14 +336,9 @@ function AdminProductFormPage() {
       } else if (!cameraRoot) {
         errors.cameraType =
           "Không tìm thấy danh mục gốc tương ứng với loại máy ảnh.";
-      } else if (
-        categoryId &&
-        categoryId !== cameraRoot.id &&
-        !cameraRoot.children?.some((category) => category.id === categoryId) &&
-        !(isEditMode && savedCameraType !== cameraType)
-      ) {
-        errors.cameraType =
-          "Danh mục đã lưu không khớp với loại máy ảnh. Hãy chọn đúng loại trước khi lưu.";
+      }
+      if (!categoryId) {
+        errors.categoryId = "Vui lòng chọn danh mục sản phẩm";
       }
     } else if (!categoryId) {
       errors.categoryId = "Vui lòng chọn danh mục sản phẩm";
@@ -759,16 +754,36 @@ function AdminProductFormPage() {
 
   const isFilmRollForm =
     kind === "ACCESSORY" && (!isEditMode || isStoredFilmRoll);
-  const categoryOptions =
-    kind === "CAMERA"
-      ? []
-      : categories.flatMap((root) => [
-          { ...root, displayName: root.name },
+  const categoryOptions = useMemo(() => {
+    if (kind === "CAMERA") {
+      const cameraRoot = getCameraCategoryRoot(categories, cameraType);
+      if (cameraRoot) {
+        return [
+          { ...cameraRoot, displayName: `${cameraRoot.name} (Danh mục gốc)` },
+          ...(cameraRoot.children || []).map((child) => ({
+            ...child,
+            displayName: `${cameraRoot.name} — ${child.name}`,
+          })),
+        ];
+      }
+      return categories
+        .filter((root) => root.slug === "may-film" || root.slug === "may-digital")
+        .flatMap((root) => [
+          { ...root, displayName: `${root.name} (Danh mục gốc)` },
           ...(root.children || []).map((child) => ({
             ...child,
             displayName: `${root.name} — ${child.name}`,
           })),
         ]);
+    }
+    return categories.flatMap((root) => [
+      { ...root, displayName: root.name },
+      ...(root.children || []).map((child) => ({
+        ...child,
+        displayName: `${root.name} — ${child.name}`,
+      })),
+    ]);
+  }, [kind, cameraType, categories]);
 
   if (loading) {
     return (
@@ -996,9 +1011,21 @@ function AdminProductFormPage() {
                     const nextType = event.target.value;
                     setCameraType(nextType);
                     if (nextType !== "DIGITAL") setSensorSize("");
+                    const nextRoot = getCameraCategoryRoot(categories, nextType);
+                    if (nextRoot) {
+                      const isStillBelong =
+                        categoryId === nextRoot.id ||
+                        nextRoot.children?.some((c) => c.id === categoryId);
+                      if (!isStillBelong) {
+                        const defaultCat =
+                          nextRoot.children?.[0]?.id || nextRoot.id;
+                        setCategoryId(defaultCat);
+                      }
+                    }
                     setFieldErrors((prev) => ({
                       ...prev,
                       cameraType: undefined,
+                      categoryId: undefined,
                     }));
                   }}
                   required
@@ -1012,8 +1039,7 @@ function AdminProductFormPage() {
                   <option value="DIGITAL">DIGITAL</option>
                 </select>
                 <span className="field-hint">
-                  Danh mục gốc Film hoặc Digital được lưu tự động; danh mục con
-                  hiện có được giữ nếu thuộc nhóm đã chọn.
+                  Hệ thống tự động lọc danh mục tương ứng với loại máy ảnh đã chọn.
                 </span>
                 {fieldErrors.cameraType && (
                   <span className="field-error-msg">
@@ -1023,33 +1049,37 @@ function AdminProductFormPage() {
               </div>
             )}
 
-            {kind !== "CAMERA" && (
-              <div
-                className={`admin-field-group ${fieldErrors.categoryId ? "has-error" : ""}`}
+            <div
+              className={`admin-field-group ${fieldErrors.categoryId ? "has-error" : ""}`}
+            >
+              <label htmlFor="model-category">
+                Danh mục sản phẩm <span className="req">*</span>
+              </label>
+              <select
+                id="model-category"
+                value={categoryId}
+                onChange={(e) => {
+                  setCategoryId(e.target.value);
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    categoryId: undefined,
+                  }));
+                }}
+                required
               >
-                <label htmlFor="model-category">
-                  Danh mục sản phẩm <span className="req">*</span>
-                </label>
-                <select
-                  id="model-category"
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  required
-                >
-                  <option value="">-- Chọn danh mục --</option>
-                  {categoryOptions.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.displayName || c.name}
-                    </option>
-                  ))}
-                </select>
-                {fieldErrors.categoryId && (
-                  <span className="field-error-msg">
-                    {fieldErrors.categoryId}
-                  </span>
-                )}
-              </div>
-            )}
+                <option value="">-- Chọn danh mục --</option>
+                {categoryOptions.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.displayName || c.name}
+                  </option>
+                ))}
+              </select>
+              {fieldErrors.categoryId && (
+                <span className="field-error-msg">
+                  {fieldErrors.categoryId}
+                </span>
+              )}
+            </div>
 
             {/* Ngàm chỉ dùng cho camera và bản ghi legacy dạng lens/accessory. */}
             {!isFilmRollForm && (
